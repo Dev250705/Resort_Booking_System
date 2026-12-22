@@ -37,6 +37,13 @@ const userSchema = new mongoose.Schema(
 
     resetToken: String,
     resetTokenExpiry: Date,
+    resetRequestId: String,
+    resetStatus: {
+      type: String,
+      enum: ["idle", "pending", "completed"],
+      default: "idle",
+    },
+    resetCompletedAt: Date,
 
     wishlist: [{
       type: mongoose.Schema.Types.ObjectId,

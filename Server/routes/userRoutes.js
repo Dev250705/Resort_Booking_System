@@ -29,9 +29,161 @@ transporter.verify((error, success) => {
   }
 });
 
+const BRAND_NAME = "H Resort";
+const CLIENT_URL =
+  process.env.CLIENT_URL || "https://resort-booking-system-five.vercel.app";
+
+const normalizeEmail = (email) => String(email || "").trim().toLowerCase();
+
+const generateOtp = () => String(crypto.randomInt(100000, 1000000));
+
+const buildEmailLayout = ({ title, preheader, bodyHtml, footerNote }) => `<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>${title}</title>
+</head>
+<body style="margin:0;padding:0;background-color:#f4f1ec;font-family:Arial,Helvetica,sans-serif;color:#1f1a14;">
+  <span style="display:none;max-height:0;overflow:hidden;opacity:0;">${preheader}</span>
+  <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="background-color:#f4f1ec;padding:32px 16px;">
+    <tr>
+      <td align="center">
+        <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="max-width:520px;background-color:#ffffff;border-radius:12px;overflow:hidden;border:1px solid #e6dfd4;">
+          <tr>
+            <td style="background-color:#120d08;padding:24px 32px;text-align:center;border-bottom:2px solid #d4af7f;">
+              <div style="font-size:24px;letter-spacing:4px;color:#d4af7f;font-weight:700;">H RESORT</div>
+              <div style="font-size:11px;letter-spacing:2px;color:#c9bfb2;margin-top:4px;text-transform:uppercase;">Luxury Stay &amp; Bookings</div>
+            </td>
+          </tr>
+          <tr>
+            <td style="padding:32px;">
+              ${bodyHtml}
+            </td>
+          </tr>
+          <tr>
+            <td style="padding:18px 32px;background-color:#faf8f4;border-top:1px solid #eee7dc;text-align:center;font-size:12px;color:#7a7064;line-height:1.5;">
+              ${footerNote}<br />
+              &copy; ${new Date().getFullYear()} ${BRAND_NAME}. All rights reserved.
+            </td>
+          </tr>
+        </table>
+      </td>
+    </tr>
+  </table>
+</body>
+</html>`;
+
+const sendOtpEmail = async ({ to, otp, isResend = false }) => {
+  const fromAddress = process.env.EMAIL_USER;
+  const heading = isResend
+    ? "Your new verification code"
+    : "Verify your email address";
+  const subject = isResend
+    ? `${otp} is your new ${BRAND_NAME} verification code`
+    : `${otp} is your ${BRAND_NAME} verification code`;
+
+  const text = [
+    `Hello,`,
+    ``,
+    `Thank you for choosing ${BRAND_NAME}.`,
+    `Your 6-digit email verification code is: ${otp}`,
+    ``,
+    `This code expires in 5 minutes.`,
+    `If you did not request this code, you can safely ignore this email.`,
+    ``,
+    `Regards,`,
+    `${BRAND_NAME} Team`,
+  ].join("\n");
+
+  const html = buildEmailLayout({
+    title: heading,
+    preheader: `Your ${BRAND_NAME} verification code is ${otp}. Valid for 5 minutes.`,
+    bodyHtml: `
+      <h1 style="margin:0 0 12px;font-size:22px;color:#120d08;font-weight:600;">${heading}</h1>
+      <p style="margin:0 0 24px;font-size:14px;line-height:1.6;color:#4a4035;">
+        Use the 6-digit code below to verify your email address for <strong>${BRAND_NAME}</strong>.
+      </p>
+      <div style="text-align:center;margin:0 0 24px;">
+        <div style="display:inline-block;padding:14px 28px;border-radius:10px;background-color:#faf6ef;border:1px solid #d4af7f;font-size:32px;font-weight:700;letter-spacing:8px;color:#120d08;">
+          ${otp}
+        </div>
+      </div>
+      <p style="margin:0 0 8px;font-size:13px;line-height:1.6;color:#5c5145;">
+        This code will expire in <strong>5 minutes</strong>.
+      </p>
+      <p style="margin:0;font-size:13px;line-height:1.6;color:#7a7064;">
+        For your security, do not share this code with anyone.
+      </p>
+    `,
+    footerNote: `If you did not sign up for ${BRAND_NAME}, you can safely ignore this email.`,
+  });
+
+  await transporter.sendMail({
+    from: `"${BRAND_NAME}" <${fromAddress}>`,
+    replyTo: fromAddress,
+    to,
+    subject,
+    text,
+    html,
+  });
+};
+
+const sendResetPasswordEmail = async ({ to, resetLink }) => {
+  const fromAddress = process.env.EMAIL_USER;
+  const subject = `Reset your ${BRAND_NAME} password`;
+
+  const text = [
+    `Hello,`,
+    ``,
+    `We received a request to reset your ${BRAND_NAME} password.`,
+    `Open this link to set a new password (expires in 5 minutes):`,
+    resetLink,
+    ``,
+    `If you did not request a password reset, you can safely ignore this email.`,
+    ``,
+    `Regards,`,
+    `${BRAND_NAME} Team`,
+  ].join("\n");
+
+  const html = buildEmailLayout({
+    title: "Reset your password",
+    preheader: `Reset your ${BRAND_NAME} password. Link valid for 5 minutes.`,
+    bodyHtml: `
+      <h1 style="margin:0 0 12px;font-size:22px;color:#120d08;font-weight:600;">Reset your password</h1>
+      <p style="margin:0 0 24px;font-size:14px;line-height:1.6;color:#4a4035;">
+        We received a request to reset the password for your <strong>${BRAND_NAME}</strong> account. Click the button below to choose a new password.
+      </p>
+      <div style="text-align:center;margin:0 0 24px;">
+        <a href="${resetLink}" style="display:inline-block;padding:13px 28px;background-color:#c69c6d;color:#120d08;text-decoration:none;border-radius:8px;font-size:14px;font-weight:700;">
+          Reset Password
+        </a>
+      </div>
+      <p style="margin:0 0 12px;font-size:13px;line-height:1.6;color:#5c5145;">
+        This link will expire in <strong>5 minutes</strong>.
+      </p>
+      <p style="margin:0;font-size:12px;line-height:1.5;color:#7a7064;word-break:break-all;">
+        If the button does not work, copy and paste this link into your browser:<br />
+        <a href="${resetLink}" style="color:#9e7442;">${resetLink}</a>
+      </p>
+    `,
+    footerNote: `If you did not request a password reset, you can safely ignore this email.`,
+  });
+
+  await transporter.sendMail({
+    from: `"${BRAND_NAME}" <${fromAddress}>`,
+    replyTo: fromAddress,
+    to,
+    subject,
+    text,
+    html,
+  });
+};
+
 router.post("/register", async (req, res) => {
   try {
-    const { name, email, password, phone } = req.body;
+    const { name, password, phone } = req.body;
+    const email = normalizeEmail(req.body.email);
 
     const existingUser = await User.findOne({ email });
     if (existingUser) {
@@ -51,7 +203,7 @@ router.post("/register", async (req, res) => {
 
     await newUser.save();
 
-    const otp = Math.floor(100000 + Math.random() * 900000).toString();
+    const otp = generateOtp();
 
     await OTP.deleteMany({ email });
 
@@ -61,41 +213,47 @@ router.post("/register", async (req, res) => {
       expiresAt: new Date(Date.now() + 5 * 60 * 1000),
     });
 
-    await transporter.sendMail({
-      to: email,
-      subject: "OTP Verification",
-      text: `Your OTP is ${otp}`,
-    });
+    await sendOtpEmail({ to: email, otp, isResend: false });
 
     res.json({ message: "OTP sent" });
   } catch (err) {
-  console.error("REGISTER ERROR:", err);
-  res.status(500).json({ message: err.message });
-}
+    console.error("REGISTER ERROR:", err);
+    res.status(500).json({ message: err.message });
+  }
 });
 
 router.post("/verify-otp", async (req, res) => {
-  const { email, otp } = req.body;
+  try {
+    const email = normalizeEmail(req.body.email);
+    const otp = String(req.body.otp || "").trim();
 
-  const record = await OTP.findOne({ email, otp });
+    if (!email || !otp) {
+      return res.status(400).json({ message: "Email and OTP are required" });
+    }
 
-  if (!record) {
-    return res.status(400).json({ message: "Invalid OTP" });
+    const record = await OTP.findOne({ email, otp });
+
+    if (!record) {
+      return res.status(400).json({ message: "Invalid OTP" });
+    }
+
+    if (record.expiresAt < new Date()) {
+      return res.status(400).json({ message: "OTP expired" });
+    }
+
+    await User.updateOne({ email }, { isVerified: true });
+    await OTP.deleteMany({ email });
+
+    res.json({ message: "Verified successfully" });
+  } catch (err) {
+    console.error("VERIFY OTP ERROR:", err);
+    res.status(500).json({ message: "Error verifying OTP" });
   }
-
-  if (record.expiresAt < new Date()) {
-    return res.status(400).json({ message: "OTP expired" });
-  }
-
-  await User.updateOne({ email }, { isVerified: true });
-  await OTP.deleteMany({ email });
-
-  res.json({ message: "Verified successfully" });
 });
 
 router.post("/resend-otp", async (req, res) => {
   try {
-    const { email } = req.body;
+    const email = normalizeEmail(req.body.email);
 
     const user = await User.findOne({ email });
 
@@ -107,7 +265,7 @@ router.post("/resend-otp", async (req, res) => {
       return res.status(400).json({ message: "Already verified" });
     }
 
-    const otp = Math.floor(100000 + Math.random() * 900000).toString();
+    const otp = generateOtp();
 
     await OTP.deleteMany({ email });
 
@@ -117,17 +275,13 @@ router.post("/resend-otp", async (req, res) => {
       expiresAt: new Date(Date.now() + 5 * 60 * 1000),
     });
 
-    await transporter.sendMail({
-      to: email,
-      subject: "Resend OTP",
-      text: `Your OTP is ${otp}`,
-    });
+    await sendOtpEmail({ to: email, otp, isResend: true });
 
     res.json({ message: "OTP resent" });
   } catch (err) {
-  console.error("RESEND OTP ERROR:", err);
-  res.status(500).json({ message: err.message });
-}
+    console.error("RESEND OTP ERROR:", err);
+    res.status(500).json({ message: err.message });
+  }
 });
 
 router.post("/login", async (req, res) => {
@@ -175,7 +329,7 @@ router.post("/login", async (req, res) => {
 
 router.post("/forgot-password", async (req, res) => {
   try {
-    const { email } = req.body;
+    const email = normalizeEmail(req.body.email);
 
     const user = await User.findOne({ email });
     if (!user) {
@@ -183,23 +337,66 @@ router.post("/forgot-password", async (req, res) => {
     }
 
     const token = crypto.randomBytes(32).toString("hex");
+    const requestId = crypto.randomBytes(24).toString("hex");
 
     user.resetToken = token;
-    user.resetTokenExpiry = Date.now() + 5 * 60 * 1000;
+    user.resetTokenExpiry = new Date(Date.now() + 5 * 60 * 1000);
+    user.resetRequestId = requestId;
+    user.resetStatus = "pending";
+    user.resetCompletedAt = undefined;
     await user.save();
 
-    await transporter.sendMail({
-      from: process.env.EMAIL_USER,
-      to: user.email,
-      subject: "Reset Password",
-      html: `<a href="https://resort-booking-system-five.vercel.app/reset-password?token=${token}">Reset Password</a>`,
-    });
+    const resetLink = `${CLIENT_URL}/reset-password?token=${token}`;
+    await sendResetPasswordEmail({ to: user.email, resetLink });
 
-    res.json({ message: "Reset link sent" });
-  }  catch (err) {
-  console.error("FORGOT PASSWORD ERROR:", err);
-  res.status(500).json({ message: err.message });
-}
+    res.json({
+      message: "Reset link sent",
+      requestId,
+    });
+  } catch (err) {
+    console.error("FORGOT PASSWORD ERROR:", err);
+    res.status(500).json({ message: err.message });
+  }
+});
+
+router.get("/forgot-password/status/:requestId", async (req, res) => {
+  try {
+    const requestId = String(req.params.requestId || "").trim();
+    if (!requestId) {
+      return res.status(400).json({ status: "invalid" });
+    }
+
+    const user = await User.findOne({ resetRequestId: requestId }).select(
+      "email resetStatus resetTokenExpiry resetCompletedAt",
+    );
+
+    if (!user) {
+      return res.json({ status: "invalid" });
+    }
+
+    if (user.resetStatus === "completed") {
+      // Keep completed status readable briefly, then expire tracking id
+      const ageMs = user.resetCompletedAt
+        ? Date.now() - new Date(user.resetCompletedAt).getTime()
+        : 0;
+      if (ageMs > 10 * 60 * 1000) {
+        return res.json({ status: "expired" });
+      }
+      return res.json({ status: "completed", email: user.email });
+    }
+
+    if (
+      !user.resetTokenExpiry ||
+      new Date(user.resetTokenExpiry).getTime() < Date.now()
+    ) {
+      return res.json({ status: "expired" });
+    }
+
+    return res.json({ status: "pending" });
+  } catch (err) {
+    console.error("RESET STATUS ERROR:", err);
+    return res.status(500).json({ status: "error" });
+  }
 });
 
 router.post("/reset-password", async (req, res) => {
@@ -220,6 +417,8 @@ router.post("/reset-password", async (req, res) => {
     user.password = hashedPassword;
     user.resetToken = undefined;
     user.resetTokenExpiry = undefined;
+    user.resetStatus = "completed";
+    user.resetCompletedAt = new Date();
 
     await user.save();
 

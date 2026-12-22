@@ -115,6 +115,12 @@ html, body {
   box-sizing: border-box;
 }
 
+.login-input-row {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
 .login-field-wrap input {
   width: 100%;
   padding: 12px 38px;
@@ -354,6 +360,51 @@ html, body {
   cursor: pointer;
   transition: all 0.2s;
   font-family: 'DM Sans', sans-serif;
+}
+
+.login-waiting-indicator {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 12px;
+  margin-bottom: 12px;
+  border-radius: 8px;
+  background: rgba(212, 175, 127, 0.08);
+  border: 1px solid rgba(212, 175, 127, 0.22);
+  color: #e8c99a;
+  font-size: 11.5px;
+}
+
+.login-waiting-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #d4af7f;
+  flex-shrink: 0;
+  animation: pulseDot 1.4s ease-in-out infinite;
+}
+
+@keyframes pulseDot {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50% { opacity: 0.35; transform: scale(0.75); }
+}
+
+.login-sync-badge {
+  width: 48px;
+  height: 48px;
+  margin: 0 auto 14px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 22px;
+  font-weight: 700;
+}
+
+.login-sync-done {
+  background: rgba(107, 203, 119, 0.14);
+  border: 1px solid rgba(107, 203, 119, 0.4);
+  color: #8eeaa0;
 }
 
 .login-modal-cancel:hover {

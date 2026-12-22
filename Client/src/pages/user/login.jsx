@@ -1,11 +1,18 @@
-import { useState } from "react";
+import { useState, useEffect, useRef } from "react";
 import { useNavigate, Link, useLocation } from "react-router-dom";
 import "./login.css";
+
+const API_BASE = "https://resort-booking-system-cizy.vercel.app/api/users";
 
 function Login() {
   const location = useLocation();
   const navigate = useNavigate();
-  const [form, setForm] = useState({ email: "", password: "" });
+  const passwordInputRef = useRef(null);
+
+  const [form, setForm] = useState({
+    email: location.state?.verifiedEmail || "",
+    password: "",
+  });
   const [errors, setErrors] = useState({});
   const [loading, setLoading] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
@@ -15,6 +22,65 @@ function Login() {
   const [forgotMessage, setForgotMessage] = useState("");
   const [forgotError, setForgotError] = useState("");
   const [isSending, setIsSending] = useState(false);
+  const [resetRequestId, setResetRequestId] = useState("");
+  const [resetSyncStatus, setResetSyncStatus] = useState("idle"); // idle | waiting | completed | expired
+
+  const resetForgotModal = () => {
+    setShowForgotModal(false);
+    setForgotMessage("");
+    setForgotEmail("");
+    setForgotError("");
+    setResetRequestId("");
+    setResetSyncStatus("idle");
+  };
+
+  useEffect(() => {
+    if (!showForgotModal || resetSyncStatus !== "waiting" || !resetRequestId) {
+      return;
+    }
+
+    let cancelled = false;
+
+    const checkResetStatus = async () => {
+      try {
+        const res = await fetch(
+          `${API_BASE}/forgot-password/status/${resetRequestId}`,
+        );
+        if (!res.ok || cancelled) return;
+        const data = await res.json();
+
+        if (cancelled) return;
+
+        if (data.status === "completed") {
+          setResetSyncStatus("completed");
+          setForgotMessage("");
+          setForgotError("");
+          const resolvedEmail = data.email || forgotEmail.trim();
+          if (resolvedEmail) {
+            setForm((prev) => ({ ...prev, email: resolvedEmail, password: "" }));
+          }
+          setErrors({
+            success:
+              "Password reset completed on your other device. Enter your new password to sign in.",
+          });
+        } else if (data.status === "expired" || data.status === "invalid") {
+          setResetSyncStatus("expired");
+          setForgotMessage("");
+          setForgotError("Reset link expired. Please request a new link.");
+        }
+      } catch {
+        // Ignore transient network errors and retry on next poll
+      }
+    };
+
+    const interval = setInterval(checkResetStatus, 3000);
+    checkResetStatus();
+
+    return () => {
+      cancelled = true;
+      clearInterval(interval);
+    };
+  }, [showForgotModal, resetSyncStatus, resetRequestId, forgotEmail]);
 
   const handleChange = (e) => {
     setForm({ ...form, [e.target.name]: e.target.value });
@@ -75,16 +141,22 @@ function Login() {
     setForgotError("");
     try {
       const res = await fetch(
-        "https://resort-booking-system-cizy.vercel.app/api/users/forgot-password",
+        `${API_BASE}/forgot-password`,
         {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ email: forgotEmail }),
+          body: JSON.stringify({ email: forgotEmail.trim() }),
         },
       );
       const data = await res.json();
       if (res.ok) {
-        setForgotMessage("Reset link sent! Check your email.");
+        setForgotMessage(
+          "Reset link sent! Open it on any device — this page will automatically update once your password is reset.",
+        );
+        if (data.requestId) {
+          setResetRequestId(data.requestId);
+          setResetSyncStatus("waiting");
+        }
       } else {
         setForgotError(data.message || "Email not found.");
       }
@@ -146,27 +218,29 @@ function Login() {
           <div
             className={`login-field-wrap ${focused === "email" ? "login-field-focused" : ""} ${errors.email ? "login-field-error" : ""}`}
           >
-            <div className="login-field-icon">
-              <svg
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="1.8"
-              >
-                <rect x="2" y="4" width="20" height="16" rx="2" />
-                <path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7" />
-              </svg>
+            <div className="login-input-row">
+              <div className="login-field-icon">
+                <svg
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="1.8"
+                >
+                  <rect x="2" y="4" width="20" height="16" rx="2" />
+                  <path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7" />
+                </svg>
+              </div>
+              <input
+                type="email"
+                name="email"
+                placeholder="Email Address"
+                value={form.email}
+                onChange={handleChange}
+                onFocus={() => setFocused("email")}
+                onBlur={() => setFocused("")}
+                autoComplete="off"
+              />
             </div>
-            <input
-              type="email"
-              name="email"
-              placeholder="Email Address"
-              value={form.email}
-              onChange={handleChange}
-              onFocus={() => setFocused("email")}
-              onBlur={() => setFocused("")}
-              autoComplete="off"
-            />
             {errors.email && (
               <span className="login-field-error-msg">{errors.email}</span>
             )}
@@ -175,35 +249,38 @@ function Login() {
           <div
             className={`login-field-wrap ${focused === "password" ? "login-field-focused" : ""} ${errors.password ? "login-field-error" : ""}`}
           >
-            <div className="login-field-icon">
-              <svg
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="1.8"
+            <div className="login-input-row">
+              <div className="login-field-icon">
+                <svg
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="1.8"
+                >
+                  <rect x="3" y="11" width="18" height="11" rx="2" ry="2" />
+                  <path d="M7 11V7a5 5 0 0 1 10 0v4" />
+                </svg>
+              </div>
+              <input
+                ref={passwordInputRef}
+                type={showPassword ? "text" : "password"}
+                name="password"
+                placeholder="Password"
+                value={form.password}
+                onChange={handleChange}
+                onFocus={() => setFocused("password")}
+                onBlur={() => setFocused("")}
+                autoComplete="off"
+              />
+              <button
+                type="button"
+                className="login-eye-btn"
+                onClick={() => setShowPassword(!showPassword)}
+                tabIndex={-1}
               >
-                <rect x="3" y="11" width="18" height="11" rx="2" ry="2" />
-                <path d="M7 11V7a5 5 0 0 1 10 0v4" />
-              </svg>
+                <EyeIcon open={showPassword} />
+              </button>
             </div>
-            <input
-              type={showPassword ? "text" : "password"}
-              name="password"
-              placeholder="Password"
-              value={form.password}
-              onChange={handleChange}
-              onFocus={() => setFocused("password")}
-              onBlur={() => setFocused("")}
-              autoComplete="off"
-            />
-            <button
-              type="button"
-              className="login-eye-btn"
-              onClick={() => setShowPassword(!showPassword)}
-              tabIndex={-1}
-            >
-              <EyeIcon open={showPassword} />
-            </button>
             {errors.password && (
               <span className="login-field-error-msg">{errors.password}</span>
             )}
@@ -241,64 +318,99 @@ function Login() {
       {showForgotModal && (
         <div className="login-modal-overlay">
           <div className="login-modal-box">
-            <h2>Reset Password</h2>
-            <p>Enter your registered email. We'll send a reset link.</p>
-
-            <div
-              className={`login-field-wrap ${forgotError ? "login-field-error" : ""}`}
-            >
-              <div className="login-field-icon">
-                <svg
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="1.8"
+            {resetSyncStatus === "completed" ? (
+              <>
+                <div className="login-sync-badge login-sync-done">✓</div>
+                <h2>Password Updated!</h2>
+                <p>
+                  Your password was reset successfully from your email link. You
+                  can now sign in right here on this device.
+                </p>
+                <button
+                  onClick={() => {
+                    resetForgotModal();
+                    setTimeout(() => passwordInputRef.current?.focus(), 100);
+                  }}
+                  className="login-submit-btn"
                 >
-                  <rect x="2" y="4" width="20" height="16" rx="2" />
-                  <path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7" />
-                </svg>
-              </div>
-              <input
-                type="email"
-                placeholder="Email Address"
-                value={forgotEmail}
-                onChange={(e) => {
-                  setForgotEmail(e.target.value);
-                  setForgotError("");
-                }}
-              />
-              {forgotError && (
-                <span className="login-field-error-msg">{forgotError}</span>
-              )}
-            </div>
+                  <span>Sign In Now</span>
+                </button>
+              </>
+            ) : (
+              <>
+                <h2>Reset Password</h2>
+                <p>
+                  {resetSyncStatus === "waiting"
+                    ? "Link sent! Reset your password from your email (even on your phone) and this window will update automatically."
+                    : "Enter your registered email. We'll send a reset link."}
+                </p>
 
-            {forgotMessage && (
-              <div className="login-msg login-msg-success">{forgotMessage}</div>
+                <div
+                  className={`login-field-wrap ${forgotError ? "login-field-error" : ""}`}
+                >
+                  <div className="login-input-row">
+                    <div className="login-field-icon">
+                      <svg
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="1.8"
+                      >
+                        <rect x="2" y="4" width="20" height="16" rx="2" />
+                        <path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7" />
+                      </svg>
+                    </div>
+                    <input
+                      type="email"
+                      placeholder="Email Address"
+                      value={forgotEmail}
+                      disabled={resetSyncStatus === "waiting"}
+                      onChange={(e) => {
+                        setForgotEmail(e.target.value);
+                        setForgotError("");
+                      }}
+                    />
+                  </div>
+                  {forgotError && (
+                    <span className="login-field-error-msg">{forgotError}</span>
+                  )}
+                </div>
+
+                {forgotMessage && (
+                  <div className="login-msg login-msg-success">
+                    {forgotMessage}
+                  </div>
+                )}
+
+                {resetSyncStatus === "waiting" && (
+                  <div className="login-waiting-indicator">
+                    <span className="login-waiting-dot" />
+                    <span>Waiting for password reset from email link...</span>
+                  </div>
+                )}
+
+                <button
+                  onClick={handleForgotPassword}
+                  disabled={isSending || resetSyncStatus === "waiting"}
+                  className="login-submit-btn"
+                >
+                  {isSending ? (
+                    <span className="login-spinner" />
+                  ) : resetSyncStatus === "waiting" ? (
+                    <span>Link Sent — Check Email</span>
+                  ) : (
+                    <span>Send Reset Link</span>
+                  )}
+                </button>
+
+                <button
+                  onClick={resetForgotModal}
+                  className="login-modal-cancel"
+                >
+                  {resetSyncStatus === "waiting" ? "Close" : "Cancel"}
+                </button>
+              </>
             )}
-
-            <button
-              onClick={handleForgotPassword}
-              disabled={isSending}
-              className="login-submit-btn"
-            >
-              {isSending ? (
-                <span className="login-spinner" />
-              ) : (
-                <span>Send Reset Link</span>
-              )}
-            </button>
-
-            <button
-              onClick={() => {
-                setShowForgotModal(false);
-                setForgotMessage("");
-                setForgotEmail("");
-                setForgotError("");
-              }}
-              className="login-modal-cancel"
-            >
-              Cancel
-            </button>
           </div>
         </div>
       )}

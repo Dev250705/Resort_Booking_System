@@ -1,86 +1,364 @@
-.otp-container {
-  height: 100vh;
+@import url('https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;600&family=DM+Sans:wght@300;400;500;600&display=swap');
+
+.otp-root {
+  position: relative;
+  width: 100%;
+  min-height: 100vh;
   display: flex;
-  flex-direction: column;
-  justify-content: center;
   align-items: center;
-  background: #0f172a;
-  color: white;
+  justify-content: center;
+  padding: 24px 16px;
+  background:
+    linear-gradient(rgba(0, 0, 0, 0.35), rgba(0, 0, 0, 0.55)),
+    url("../../assets/register.png");
+  background-size: cover;
+  background-position: center;
+  background-repeat: no-repeat;
+  overflow: hidden;
+  box-sizing: border-box;
+  font-family: 'DM Sans', sans-serif;
 }
 
-.otp-container h2 {
+.otp-orb {
+  position: absolute;
+  border-radius: 50%;
+  filter: blur(90px);
+  pointer-events: none;
+  z-index: 1;
+}
+
+.otp-orb-1 {
+  width: 360px;
+  height: 360px;
+  top: -120px;
+  left: -120px;
+  background: #d4af7f;
+  opacity: 0.14;
+}
+
+.otp-orb-2 {
+  width: 420px;
+  height: 420px;
+  bottom: -150px;
+  right: -120px;
+  background: #a67c52;
+  opacity: 0.14;
+}
+
+.otp-orb-3 {
+  width: 240px;
+  height: 240px;
+  top: 45%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  background: #d4af7f;
+  opacity: 0.06;
+}
+
+.otp-card {
+  position: relative;
+  z-index: 2;
+  width: 100%;
+  max-width: 440px;
+  padding: 36px 32px 28px;
+  border-radius: 22px;
+  background: rgba(10, 6, 2, 0.72);
+  border: 1px solid rgba(212, 175, 127, 0.28);
+  box-shadow:
+    0 0 0 1px rgba(0, 0, 0, 0.35),
+    0 24px 64px rgba(0, 0, 0, 0.55),
+    inset 0 1px 0 rgba(212, 175, 127, 0.14);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  text-align: center;
+  animation: otpCardReveal 0.6s cubic-bezier(0.16, 1, 0.3, 1) both;
+  box-sizing: border-box;
+}
+
+@keyframes otpCardReveal {
+  from {
+    opacity: 0;
+    transform: translateY(22px) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.otp-icon-badge {
+  width: 56px;
+  height: 56px;
+  margin: 0 auto 14px;
+  border-radius: 16px;
+  background: linear-gradient(135deg, rgba(212, 175, 127, 0.22), rgba(166, 124, 82, 0.12));
+  border: 1px solid rgba(212, 175, 127, 0.38);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #e8c99a;
+  box-shadow: 0 8px 24px rgba(212, 175, 127, 0.15);
+}
+
+.otp-icon-badge svg {
+  width: 26px;
+  height: 26px;
+}
+
+.otp-brand {
+  font-size: 11px;
+  letter-spacing: 3.5px;
+  color: #d4af7f;
+  font-weight: 600;
   margin-bottom: 10px;
 }
 
-.email {
-  color: #38bdf8;
-  margin-bottom: 20px;
+.otp-header h1 {
+  font-family: 'Cormorant Garamond', serif;
+  font-size: 30px;
+  font-weight: 600;
+  color: #f5ece0;
+  margin: 0 0 8px;
+  line-height: 1.15;
+}
+
+.otp-header p {
+  font-size: 13px;
+  color: rgba(245, 236, 224, 0.62);
+  margin: 0 0 10px;
+  font-weight: 300;
+  line-height: 1.5;
+}
+
+.otp-email-pill {
+  display: inline-block;
+  padding: 5px 14px;
+  border-radius: 999px;
+  background: rgba(212, 175, 127, 0.1);
+  border: 1px solid rgba(212, 175, 127, 0.28);
+  color: #e8c99a;
+  font-size: 13px;
+  font-weight: 500;
+  margin-bottom: 18px;
+  word-break: break-all;
+}
+
+.otp-msg {
+  padding: 10px 14px;
+  border-radius: 10px;
+  font-size: 12.5px;
+  margin-bottom: 16px;
+  line-height: 1.4;
+}
+
+.otp-msg-success {
+  background: rgba(107, 203, 119, 0.12);
+  border: 1px solid rgba(107, 203, 119, 0.35);
+  color: #8eeaa0;
+}
+
+.otp-msg-error {
+  background: rgba(255, 107, 107, 0.12);
+  border: 1px solid rgba(255, 107, 107, 0.35);
+  color: #ff9a9a;
 }
 
 .otp-inputs {
   display: flex;
+  justify-content: center;
   gap: 10px;
-  margin: 20px 0;
+  margin: 6px 0 22px;
 }
 
 .otp-inputs input {
-  width: 45px;
-  height: 55px;
-  font-size: 22px;
+  width: 50px;
+  height: 58px;
+  font-size: 24px;
+  font-weight: 600;
+  font-family: 'DM Sans', sans-serif;
   text-align: center;
-  border-radius: 8px;
-  border: none;
+  border-radius: 12px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: rgba(255, 255, 255, 0.05);
+  color: #f5ece0;
   outline: none;
-  background: #1e293b;
-  color: white;
+  transition: all 0.2s ease;
+  box-sizing: border-box;
+}
+
+.otp-inputs input:hover {
+  border-color: rgba(212, 175, 127, 0.35);
+  background: rgba(255, 255, 255, 0.08);
 }
 
 .otp-inputs input:focus {
-  border: 2px solid #38bdf8;
+  border-color: #d4af7f;
+  background: rgba(212, 175, 127, 0.1);
+  box-shadow: 0 0 0 3px rgba(212, 175, 127, 0.18);
+  transform: translateY(-2px);
 }
 
-.verify-btn {
-  padding: 10px 25px;
+.otp-inputs input.otp-digit-filled {
+  border-color: rgba(212, 175, 127, 0.55);
+  color: #e8c99a;
+}
+
+.otp-email-form {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  margin-top: 10px;
+}
+
+.otp-email-input {
+  width: 100%;
+  padding: 12px 14px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  color: #f5ece0;
+  font-family: 'DM Sans', sans-serif;
+  font-size: 13.5px;
+  outline: none;
+  box-sizing: border-box;
+}
+
+.otp-email-input:focus {
+  border-color: #d4af7f;
+  box-shadow: 0 0 0 3px rgba(212, 175, 127, 0.12);
+}
+
+.otp-verify-btn {
+  width: 100%;
+  padding: 13px;
   border: none;
-  border-radius: 8px;
-  background: #38bdf8;
-  color: black;
-  cursor: pointer;
-}
-
-.resend-text {
-  margin-top: 15px;
-}
-
-.resend {
-  color: #38bdf8;
-  cursor: pointer;
-}
-
-.disabled {
-  color: gray;
-  cursor: not-allowed;
-}
-.success-msg {
-  color: #22c55e;
-  margin-bottom: 10px;
-}
-
-.error-msg {
-  color: #ef4444;
-  margin-bottom: 10px;
-}
-
-.check-spam {
-  margin-top: 8px;
-  margin-bottom: 18px;
+  border-radius: 12px;
+  background: linear-gradient(135deg, #d4af7f 0%, #a67c52 100%);
+  color: #0a0602;
+  font-family: 'DM Sans', sans-serif;
   font-size: 14px;
-  color: #9ca3af; /* Light gray */
-  text-align: center;
-  line-height: 1.5;
+  font-weight: 600;
+  letter-spacing: 0.4px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  transition: all 0.25s ease;
+  box-sizing: border-box;
 }
 
-.check-spam strong {
-  color: #38bdf8; /* Same blue as Verify button */
+.otp-verify-btn:hover:not(:disabled) {
+  transform: translateY(-1px);
+  box-shadow: 0 8px 24px rgba(212, 175, 127, 0.3);
+  background: linear-gradient(135deg, #e8c99a 0%, #b8905e 100%);
+}
+
+.otp-verify-btn:active:not(:disabled) {
+  transform: scale(0.98);
+}
+
+.otp-verify-btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+  transform: none;
+}
+
+.otp-spinner {
+  width: 17px;
+  height: 17px;
+  border: 2px solid rgba(10, 6, 2, 0.3);
+  border-top-color: #0a0602;
+  border-radius: 50%;
+  animation: otpSpin 0.7s linear infinite;
+}
+
+@keyframes otpSpin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.otp-resend-wrap {
+  margin-top: 18px;
+  font-size: 13px;
+  color: rgba(245, 236, 224, 0.58);
+}
+
+.otp-resend-btn {
+  background: none;
+  border: none;
+  padding: 0;
+  font-family: 'DM Sans', sans-serif;
+  font-size: 13px;
   font-weight: 600;
+  color: #d4af7f;
+  cursor: pointer;
+  transition: color 0.2s ease;
+}
+
+.otp-resend-btn:hover:not(:disabled) {
+  color: #e8c99a;
+  text-decoration: underline;
+}
+
+.otp-resend-btn.disabled,
+.otp-resend-btn:disabled {
+  color: rgba(245, 236, 224, 0.4);
+  cursor: not-allowed;
+  text-decoration: none;
+}
+
+.otp-hint {
+  margin: 16px 0 0;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid rgba(212, 175, 127, 0.14);
+  font-size: 11.5px;
+  line-height: 1.5;
+  color: rgba(245, 236, 224, 0.5);
+}
+
+.otp-hint strong {
+  color: #d4af7f;
+  font-weight: 500;
+}
+
+.otp-footer-links {
+  margin-top: 18px;
+  padding-top: 14px;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.otp-footer-links a {
+  color: rgba(245, 236, 224, 0.65);
+  text-decoration: none;
+  font-size: 12.5px;
+  transition: color 0.2s ease;
+}
+
+.otp-footer-links a:hover {
+  color: #d4af7f;
+}
+
+@media (max-width: 480px) {
+  .otp-card {
+    padding: 28px 20px 22px;
+  }
+
+  .otp-header h1 {
+    font-size: 26px;
+  }
+
+  .otp-inputs {
+    gap: 7px;
+  }
+
+  .otp-inputs input {
+    width: 42px;
+    height: 50px;
+    font-size: 20px;
+    border-radius: 10px;
+  }
 }
